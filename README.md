@@ -1,6 +1,6 @@
 # SchoolFlow
 
-SchoolFlow is a self-hostable school communications and daily operations platform. This repository is at **Phase 0: project foundation**. The current application shell is a workspace setup screen; operational modules and authenticated tenant data are built in later phases.
+SchoolFlow is a self-hostable school communications and daily operations platform. Phase 1 provides school workspaces, accounts, session authentication, tenant membership, role permissions, and the authenticated application shell. Admissions, academic, and fee workflows are future modules.
 
 ## Stack
 
@@ -26,17 +26,19 @@ The database and Redis data persist in named Docker volumes. To stop services wh
 
 Backend: `cd backend`, create and activate a virtual environment, install `requirements.txt`, then run `uvicorn app.main:app --reload`. Frontend: `cd frontend`, run `npm install`, then `npm run dev`.
 
-## Database migrations
+## Authentication and database migrations
 
-Alembic is configured in `backend/alembic.ini`; migrations are under `backend/migrations`. Apply migrations with `cd backend; alembic upgrade head` after the database is available. Phase 0 has no domain tables yet.
+Registration creates a school workspace and its initial administrator. Access tokens are short-lived and held in frontend memory. Refresh tokens are rotated and stored only as hashes in PostgreSQL; the browser receives the refresh token in an HttpOnly cookie and a separate CSRF cookie. `AUTH_COOKIE_SECURE=false` is suitable only for local HTTP development; use HTTPS and secure cookies outside development. See [authentication and tenancy](docs/authentication.md).
+
+Alembic is configured in `backend/alembic.ini`; migrations are under `backend/migrations`. The backend Compose container applies migrations before starting FastAPI. For local development outside Compose, run `cd backend; alembic upgrade head` after PostgreSQL is available. The first Phase 1 migration creates accounts, schools, memberships, roles, and token tables and seeds the built-in roles.
 
 ## Testing
 
-Run backend checks with `cd backend; python -m pytest`. Compile the frontend with `cd frontend; npm run build`. Validate Compose configuration with `docker compose config`.
+Run backend checks with `cd backend; python -m pytest`. Run frontend tests and build with `cd frontend; npm test` and `npm run build`. Validate Compose configuration with `docker compose config`.
 
 ## Git workflow
 
-Use `develop` for integration and focused `feature/*`, `bugfix/*`, or `hotfix/*` branches for changes. Use conventional commits. No remote is configured yet; see `docs/development-workflow.md`.
+Use `develop` for integration and focused `feature/*`, `bugfix/*`, or `hotfix/*` branches for changes. Use conventional commits; see `docs/development-workflow.md`.
 
 ## Deployment
 
