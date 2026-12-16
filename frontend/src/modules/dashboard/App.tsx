@@ -10,7 +10,7 @@ const navItems = [
 ]
 
 export default function App() {
-  return <div className="app-shell">
+  return <div className="app-shell min-h-screen">
     <aside className="sidebar">
       <div className="brand"><span className="brand-mark">S</span><span>SchoolFlow</span></div>
       <div className="school-switch"><span className="school-avatar">M</span><span><b>My School</b><small>Workspace setup</small></span><span className="chevron">⌄</span></div>

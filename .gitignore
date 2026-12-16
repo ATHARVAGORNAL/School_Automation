@@ -18,6 +18,7 @@ node_modules/
 dist/
 coverage/
 npm-debug.log*
+*.tsbuildinfo
 # Runtime and user data
 storage/**
 !storage/.gitkeep
