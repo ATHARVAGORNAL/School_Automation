@@ -1,4 +1,5 @@
 from fastapi import APIRouter
+from fastapi.responses import JSONResponse
 from redis import Redis
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
@@ -14,8 +15,8 @@ def liveness() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@router.get("/health/ready")
-def readiness() -> dict[str, str]:
+@router.get("/health/ready", response_model=None)
+def readiness() -> dict[str, str] | JSONResponse:
     engine_status = "ok"
     redis_status = "ok"
     try:
@@ -28,4 +29,7 @@ def readiness() -> dict[str, str]:
     except Exception:
         redis_status = "unavailable"
     status = "ok" if engine_status == redis_status == "ok" else "degraded"
-    return {"status": status, "database": engine_status, "redis": redis_status}
+    body = {"status": status, "database": engine_status, "redis": redis_status}
+    if status != "ok":
+        return JSONResponse(status_code=503, content=body)
+    return body
