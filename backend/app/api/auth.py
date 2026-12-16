@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 import hmac
-import re
 import secrets
+import uuid
 
 from fastapi import APIRouter, Depends, Header, Request, Response, status
 from sqlalchemy.exc import IntegrityError
@@ -75,7 +75,7 @@ def _serialize_current_user(db: Session, user: User) -> dict:
     }
 
 
-def _auth_payload(db: Session, user: User, family_id, access_token: str, expires_in: int) -> dict:
+def _auth_payload(db: Session, user: User, access_token: str, expires_in: int) -> dict:
     return {
         **_serialize_current_user(db, user),
         "access_token": access_token,
@@ -124,7 +124,7 @@ def _verify_csrf(request: Request, csrf_header: str | None) -> None:
 
 
 def _issue_session(db: Session, user: User):
-    family_id = __import__("uuid").uuid4()
+    family_id = uuid.uuid4()
     raw_refresh, refresh_row = issue_refresh_row(user.id, family_id)
     db.add(refresh_row)
     access = create_access_token(user, family_id)
@@ -162,7 +162,7 @@ def register(payload: RegisterRequest, request: Request, response: Response, db:
         db.rollback()
         raise
     _set_session_cookies(response, raw_refresh)
-    return _auth_payload(db, user, family_id, access, settings.access_token_minutes * 60)
+    return _auth_payload(db, user, access, settings.access_token_minutes * 60)
 
 
 @router.post("/login", response_model=AuthResponse)
@@ -177,7 +177,7 @@ def login(payload: LoginRequest, request: Request, response: Response, db: Sessi
     family_id, raw_refresh, access = _issue_session(db, user)
     db.commit()
     _set_session_cookies(response, raw_refresh)
-    return _auth_payload(db, user, family_id, access, settings.access_token_minutes * 60)
+    return _auth_payload(db, user, access, settings.access_token_minutes * 60)
 
 
 @router.post("/refresh", response_model=AuthResponse)
@@ -219,7 +219,7 @@ def refresh_session(
     access = create_access_token(user, row.family_id)
     db.commit()
     _set_session_cookies(response, raw_next)
-    return _auth_payload(db, user, row.family_id, access, settings.access_token_minutes * 60)
+    return _auth_payload(db, user, access, settings.access_token_minutes * 60)
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
