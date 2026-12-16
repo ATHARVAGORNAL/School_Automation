@@ -1,4 +1,6 @@
 import { Activity, BookOpen, CalendarDays, GraduationCap, LayoutDashboard, MessageCircle, Users } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { checkApiHealth } from '../../lib/api'
 
 const navItems = [
   { label: 'Dashboard', icon: LayoutDashboard, active: true },
@@ -10,6 +12,16 @@ const navItems = [
 ]
 
 export default function App() {
+  const [apiState, setApiState] = useState<'checking' | 'connected' | 'unavailable'>('checking')
+
+  useEffect(() => {
+    let active = true
+    checkApiHealth()
+      .then((healthy) => { if (active) setApiState(healthy ? 'connected' : 'unavailable') })
+      .catch(() => { if (active) setApiState('unavailable') })
+    return () => { active = false }
+  }, [])
+
   return <div className="app-shell min-h-screen">
     <aside className="sidebar">
       <div className="brand"><span className="brand-mark">S</span><span>SchoolFlow</span></div>
@@ -19,7 +31,7 @@ export default function App() {
       <div className="sidebar-bottom"><div className="help-card"><span className="help-icon">?</span><div><b>Need a hand?</b><small>Explore the getting started guide</small></div></div><div className="profile"><div className="profile-avatar">A</div><div><b>School Admin</b><small>Administrator</small></div><span className="chevron">···</span></div></div>
     </aside>
     <main className="main-content">
-      <header className="topbar"><div className="breadcrumbs">Workspace <span>/</span> <b>Dashboard</b></div><div className="top-actions"><span className="status-pill"><i /> Setup in progress</span><button className="icon-button" aria-label="Activity"><Activity size={18} /></button><div className="top-avatar">A</div></div></header>
+      <header className="topbar"><div className="breadcrumbs">Workspace <span>/</span> <b>Dashboard</b></div><div className="top-actions"><span className="status-pill"><i /> Setup in progress</span><span className={`api-status ${apiState}`} role="status" aria-live="polite"><i /> API {apiState}</span><button className="icon-button" aria-label="Activity"><Activity size={18} /></button><div className="top-avatar">A</div></div></header>
       <section className="welcome"><div><p className="eyebrow">TUESDAY, DECEMBER 16, 2026</p><h1>Good morning, Admin <span>✦</span></h1><p className="muted">Your school at a glance. Let’s get your workspace ready.</p></div><button className="primary-button" onClick={() => window.location.assign('/docs')}>Get started <span>→</span></button></section>
       <section className="setup-banner"><div className="banner-icon"><GraduationCap size={22} /></div><div className="banner-copy"><b>Welcome to SchoolFlow</b><p>Your workspace is ready to configure. Start by adding your school details and inviting your team.</p></div><button onClick={() => window.location.assign('/docs')}>Set up your school <span>→</span></button></section>
       <section className="stats-grid" aria-label="School overview">
